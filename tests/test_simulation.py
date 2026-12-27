@@ -61,3 +61,27 @@ def test_records_carry_the_setpoint_in_use():
     second = next(records)
     assert first["active_setpoint_c"] == CONFIG.controller.setpoint_c
     assert second["active_setpoint_c"] == -25.0
+
+
+def test_scheduled_setpoint_changes_are_applied_at_their_time():
+    from simulator.config import SetpointChange
+
+    changes = (SetpointChange(at_s=9_000, setpoint_c=-22.0), SetpointChange(4_000, -12.0))
+    records = run(replace(CONFIG, setpoint_changes=changes), step_fn=toy_step)
+    setpoint = {r["t_s"]: r["active_setpoint_c"] for r in records}
+    assert setpoint[3_990] == CONFIG.controller.setpoint_c
+    assert setpoint[4_000] == -12.0  # given out of order in the config, applied in time order
+    assert setpoint[8_990] == -12.0
+    assert setpoint[9_000] == -22.0
+    assert records[-1]["active_setpoint_c"] == -22.0
+
+
+def test_the_cell_follows_a_scheduled_setpoint_change():
+    from simulator.config import SetpointChange
+
+    config = replace(CONFIG, setpoint_changes=(SetpointChange(at_s=4_000, setpoint_c=-10.0),))
+    records = run(config, step_fn=toy_step)
+    before = [r["cell_temp_c"] for r in records if 3_000 < r["t_s"] < 4_000]
+    after = [r["cell_temp_c"] for r in records if 6_000 < r["t_s"] < 7_000]
+    assert all(abs(t - CONFIG.controller.setpoint_c) < 3.0 for t in before)
+    assert all(abs(t + 10.0) < 3.0 for t in after)

@@ -49,6 +49,7 @@ uv sync   # creates .venv: every service extra plus pytest and ruff
 uv run pytest && uv run ruff check . && uv run ruff format --check .
 uv run python -m simulator --config configs/faults_example.yaml --out data/run.csv   # batch → CSV
 uv run python -m simulator serve --config configs/faults_example.yaml --speed 60     # OPC UA server
+uv run python -m ml.generate                                                         # ML dataset → data/dataset
 ```
 Dependencies are managed with [uv](https://docs.astral.sh/uv/) and locked in `uv.lock`: CI and the
 Docker image install exactly those versions.
@@ -93,7 +94,7 @@ logged and skipped.
 - [ ] **Phase 4** — control logic in IEC 61131-3 Structured Text on OpenPLC; fault classification
 
 ## How AI was used
-I designed and wrote the thermal model, the OPC UA information model, the MQTT message format and the InfluxDB schema (the ML feature design in phase 3 will be mine too). Scaffolding, the compressor controller, the server/gateway/collector plumbing, tests, infrastructure configuration and documentation were written with the help of Claude (Anthropic); every design choice was reviewed and discussed.
+I designed and wrote the thermal model, the OPC UA information model, the MQTT message format and the InfluxDB schema (the ML feature design in phase 3 will be mine too). Scaffolding, the compressor controller, the server/gateway/collector plumbing, the ML dataset generator, tests, infrastructure configuration and documentation were written with the help of Claude (Anthropic); every design choice was reviewed and discussed.
 
 ## License
 MIT
