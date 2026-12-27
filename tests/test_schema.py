@@ -24,7 +24,13 @@ def test_round_trip_keeps_every_value():
     assert measurement
     assert tags["machine_id"] == "bc-01"
     assert time == TS
-    for name in ("cell_temp_c", "product_temp_c", "active_setpoint_c", "compressor_power_w"):
+    for name in (
+        "cell_temp_c",
+        "product_temp_c",
+        "active_setpoint_c",
+        "compressor_power_w",
+        "sim_time_s",
+    ):
         assert isinstance(fields[name], float)
         assert fields[name] == pytest.approx(VALUES[name])
     for name in ("compressor_on", "door_open"):
@@ -86,7 +92,7 @@ def test_naive_timestamp_is_rejected():
         to_point(TOPIC, with_value("ts", "2026-10-03T12:00:05"))
 
 
-@pytest.mark.parametrize("key", ["cell_temp_c", "compressor_on", "label"])
+@pytest.mark.parametrize("key", ["cell_temp_c", "compressor_on", "label", "sim_time_s"])
 def test_missing_value_is_rejected(key):
     """A partial point would hide a gap in the data: the gateway always sends all values."""
     with pytest.raises(ValueError):
@@ -98,3 +104,13 @@ def test_non_boolean_state_is_rejected(value):
     """bool("false") is True: only true/false (or 0/1) are valid states."""
     with pytest.raises(ValueError):
         to_point(TOPIC, with_value("door_open", value))
+
+
+def test_simulated_time_is_a_field_and_the_point_keeps_the_real_time():
+    """Two clocks: the point is stored at the real time, the simulation clock is a value."""
+    topic, body = to_payload("bc-01", {**VALUES, "sim_time_s": 7200}, TS)
+    _, tags, fields, time = point_parts(to_point(topic, body))
+    assert time == TS
+    assert fields["sim_time_s"] == 7200.0
+    assert isinstance(fields["sim_time_s"], float)
+    assert "sim_time_s" not in tags

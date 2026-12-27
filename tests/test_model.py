@@ -62,5 +62,5 @@ def test_hard_chill_cycle_reaches_3c_core_within_90_minutes():
 
     config = load_config(Path(__file__).parent.parent / "configs" / "default.yaml")
     records = run(replace(config, door_events=()))
-    reached = [r["t_s"] for r in records if r["product_temp_c"] <= 3.0]
+    reached = [r["sim_time_s"] for r in records if r["product_temp_c"] <= 3.0]
     assert reached and reached[0] <= 90 * 60

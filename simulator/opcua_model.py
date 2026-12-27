@@ -9,8 +9,9 @@ Contract (the server, the gateway and the tests rely on it):
 - for every name in ``TELEMETRY_FIELDS`` one Variable below ``Chiller`` whose
   BrowseName is exactly that name, in namespace ``idx`` (the gateway matches by name,
   also inside sub-folders);
-- data types: ``Double`` for temperatures (including ``active_setpoint_c``) and power,
-  ``Boolean`` for ``compressor_on`` and ``door_open``, ``String`` for ``label``;
+- data types: ``Double`` for temperatures (including ``active_setpoint_c``), power and
+  ``sim_time_s``, ``Boolean`` for ``compressor_on`` and ``door_open``, ``String`` for
+  ``label``;
 - telemetry is read-only for clients;
 - ``setpoint_c`` is the only writable node: the setpoint *command* (°C), initialised
   with ``config.controller.setpoint_c``.
@@ -24,6 +25,10 @@ Design notes:
 - ``label`` is ground truth that only exists because this is a simulation: a real
   machine does not know it has a fault. In a plant, labels come from maintenance
   records and are joined with the data later.
+- ``sim_time_s`` is the time since the batch started, on the simulation clock. It sits
+  next to ``label`` for the same reason: on a real machine the timestamps already are
+  that clock, here the simulation can run faster than real time. It returns to zero when
+  a new batch starts, which marks the boundary between batches.
 """
 
 from __future__ import annotations
@@ -70,6 +75,7 @@ async def build_address_space(server: Server, idx: int, config: SimulationConfig
         idx, "compressor_power_w", 0.0, varianttype=ua.VariantType.Double
     )
     label = await machine.add_variable(idx, "label", "", varianttype=ua.VariantType.String)
+    sim_time = await machine.add_variable(idx, "sim_time_s", 0.0, varianttype=ua.VariantType.Double)
     setpoint = await parameters.add_variable(
         idx, "setpoint_c", config.controller.setpoint_c, varianttype=ua.VariantType.Double
     )
@@ -83,6 +89,7 @@ async def build_address_space(server: Server, idx: int, config: SimulationConfig
             "door_open": door_open,
             "compressor_power_w": compressor_power,
             "label": label,
+            "sim_time_s": sim_time,
         },
         setpoint=setpoint,
     )

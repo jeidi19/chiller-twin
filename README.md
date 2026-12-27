@@ -61,23 +61,28 @@ InfluxDB and Grafana has loaded its datasource and dashboard.
 ## Data flow
 **OPC UA** (`simulator/opcua_model.py`). Object `Chiller` with folders `Measurements`
 (cell and product temperature, compressor power), `Status` (compressor, door, active setpoint)
-and `Parameters` (the writable setpoint command), plus `label`, the fault ground truth that
-exists only because this is a simulation. A written setpoint is applied only if in range;
-`active_setpoint_c` shows the value actually in use.
+and `Parameters` (the writable setpoint command), plus `label`, the fault ground truth, and
+`sim_time_s`, the time since the batch started on the simulation clock: both exist only because
+this is a simulation. A written setpoint is applied only if in range; `active_setpoint_c` shows
+the value actually in use.
 
 **MQTT** (`gateway/payload.py`). One JSON message per sample on `chiller/<machine_id>/telemetry`,
 QoS 1, not retained, with the source timestamp:
 ```json
-{"ts": "2026-10-04T12:00:05+00:00", "cell_temp_c": -17.8, "product_temp_c": 12.3,
- "active_setpoint_c": -18.0, "compressor_on": true, "compressor_power_w": 2000.0,
- "door_open": false, "label": "normal"}
+{"ts": "2026-10-04T12:00:05+00:00", "sim_time_s": 1200.0, "cell_temp_c": -17.8,
+ "product_temp_c": 12.3, "active_setpoint_c": -18.0, "compressor_on": true,
+ "compressor_power_w": 2000.0, "door_open": false, "label": "normal"}
 ```
+`ts` is real time, `sim_time_s` is simulated time: at 60× speed they run at different rates, so
+whatever is measured in time (a window, a slope, a duty cycle) uses `sim_time_s`, the same clock
+as the training data. It returns to zero when a new batch starts.
+
 The gateway subscribes with a timestamp trigger and rebuilds each sample from the values that
 share the same source timestamp, so every message is a consistent snapshot.
 
 **InfluxDB** (`collector/schema.py`). Measurement `chiller`, tags `machine_id` and `label`, float
-fields for temperatures and power, bool fields for compressor and door. Malformed messages are
-logged and skipped.
+fields for temperatures, power and simulated time, bool fields for compressor and door. Points
+are stored at the real time of the sample. Malformed messages are logged and skipped.
 
 ## Faults
 | Fault | Effect on the plant | What should be visible in the data |

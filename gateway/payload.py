@@ -8,7 +8,8 @@ One message per sample, an atomic snapshot of all the values with one timestamp:
 - ``ts`` is the *source* timestamp (when the sample was taken), ISO 8601 with timezone,
   so network delays and reconnections do not shift or reorder the data;
 - the values of ``TELEMETRY_FIELDS`` sit at the top level next to ``ts`` (flat JSON,
-  simple to read back in ``collector/schema.py``);
+  simple to read back in ``collector/schema.py``). One of them is ``sim_time_s``, the
+  time on the simulation clock: not to be confused with ``ts``, the real time;
 - a ``machine_id`` that is empty or contains ``/``, ``+`` or ``#`` is rejected: it would
   add a topic level or act as an MQTT wildcard.
 

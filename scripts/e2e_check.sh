@@ -23,7 +23,7 @@ count_points() {
     -H "Content-Type: application/vnd.flux" \
     --data "from(bucket: \"${INFLUXDB_BUCKET}\")
       |> range(start: -10m)
-      |> filter(fn: (r) => r._field == \"cell_temp_c\")
+      |> filter(fn: (r) => r._field == \"sim_time_s\")
       |> group()
       |> count()
       |> keep(columns: [\"_value\"])" \

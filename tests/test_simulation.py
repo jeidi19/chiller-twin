@@ -27,7 +27,7 @@ def test_sampling_and_record_shape():
 
 def test_closed_loop_holds_setpoint():
     records = run(CONFIG, step_fn=toy_step)
-    steady = [r["cell_temp_c"] for r in records if 3_000 < r["t_s"] < 7_000]
+    steady = [r["cell_temp_c"] for r in records if 3_000 < r["sim_time_s"] < 7_000]
     sp = CONFIG.controller.setpoint_c
     assert all(abs(t - sp) < 3.0 for t in steady)
 
@@ -35,7 +35,7 @@ def test_closed_loop_holds_setpoint():
 def test_labels_follow_fault_schedule():
     records = run(CONFIG, step_fn=toy_step)
     fault_start = CONFIG.faults[0].start_s
-    assert all(r["label"] == "normal" for r in records if r["t_s"] <= fault_start)
+    assert all(r["label"] == "normal" for r in records if r["sim_time_s"] <= fault_start)
     assert records[-1]["label"] == "refrigerant_leak"
 
 
@@ -68,7 +68,7 @@ def test_scheduled_setpoint_changes_are_applied_at_their_time():
 
     changes = (SetpointChange(at_s=9_000, setpoint_c=-22.0), SetpointChange(4_000, -12.0))
     records = run(replace(CONFIG, setpoint_changes=changes), step_fn=toy_step)
-    setpoint = {r["t_s"]: r["active_setpoint_c"] for r in records}
+    setpoint = {r["sim_time_s"]: r["active_setpoint_c"] for r in records}
     assert setpoint[3_990] == CONFIG.controller.setpoint_c
     assert setpoint[4_000] == -12.0  # given out of order in the config, applied in time order
     assert setpoint[8_990] == -12.0
@@ -81,7 +81,18 @@ def test_the_cell_follows_a_scheduled_setpoint_change():
 
     config = replace(CONFIG, setpoint_changes=(SetpointChange(at_s=4_000, setpoint_c=-10.0),))
     records = run(config, step_fn=toy_step)
-    before = [r["cell_temp_c"] for r in records if 3_000 < r["t_s"] < 4_000]
-    after = [r["cell_temp_c"] for r in records if 6_000 < r["t_s"] < 7_000]
+    before = [r["cell_temp_c"] for r in records if 3_000 < r["sim_time_s"] < 4_000]
+    after = [r["cell_temp_c"] for r in records if 6_000 < r["sim_time_s"] < 7_000]
     assert all(abs(t - CONFIG.controller.setpoint_c) < 3.0 for t in before)
     assert all(abs(t + 10.0) < 3.0 for t in after)
+
+
+def test_simulated_time_is_recorded_and_published():
+    from simulator.simulation import TELEMETRY_FIELDS
+
+    records = run(CONFIG, step_fn=toy_step)
+    times = [r["sim_time_s"] for r in records]
+    assert times[:3] == [0.0, CONFIG.sample_period_s, 2 * CONFIG.sample_period_s]
+    assert times[-1] == CONFIG.duration_s
+    assert "sim_time_s" in TELEMETRY_FIELDS
+    assert set(TELEMETRY_FIELDS) == set(records[0])
