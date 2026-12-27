@@ -45,12 +45,14 @@ the graphs never mix runs. The OPC UA server is also reachable from any client (
 
 ## Development
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
-pytest && ruff check . && ruff format --check .
-python -m simulator --config configs/faults_example.yaml --out data/run.csv   # batch → CSV
-python -m simulator serve --config configs/faults_example.yaml --speed 60     # OPC UA server
+uv sync   # creates .venv: every service extra plus pytest and ruff
+uv run pytest && uv run ruff check . && uv run ruff format --check .
+uv run python -m simulator --config configs/faults_example.yaml --out data/run.csv   # batch → CSV
+uv run python -m simulator serve --config configs/faults_example.yaml --speed 60     # OPC UA server
 ```
+Dependencies are managed with [uv](https://docs.astral.sh/uv/) and locked in `uv.lock`: CI and the
+Docker image install exactly those versions.
+
 CI (GitHub Actions) runs lint and tests on Python 3.12 and 3.13, builds the images and runs an
 end-to-end job: the whole stack is started with Compose and the job waits until data reaches
 InfluxDB and Grafana has loaded its datasource and dashboard.
