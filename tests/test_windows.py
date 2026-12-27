@@ -147,11 +147,30 @@ def test_feature_names_must_not_change_from_window_to_window(dataset):
         feature_table(dataset, ["train"], inconsistent, 1800, 1800, 3600)
 
 
-def test_unchosen_constants_are_reported_as_not_implemented(dataset, monkeypatch):
-    monkeypatch.setattr(features, "WINDOW_S", None)
-    with pytest.raises(NotImplementedError, match="WINDOW_S"):
-        feature_table(dataset, ["train"], made_up_features)
-    assert windows.main(["--data", str(dataset)]) == 1
+def test_feature_table_uses_ml_features_by_default(dataset):
+    default = feature_table(dataset, ["train"])
+    assert default.names == tuple(features.compute_features(load_first_run(dataset).signals))
+    explicit = feature_table(
+        dataset,
+        ["train"],
+        features.compute_features,
+        features.WINDOW_S,
+        features.STEP_S,
+        features.WARMUP_S,
+    )
+    assert np.array_equal(default.x, explicit.x)
+    assert len(default.x) == 49  # one run of 12 h: windows ending at 4 h, 4 h 10 min, ..., 12 h
+
+
+def load_first_run(dataset):
+    return load_run(dataset / windows.load_manifest(dataset)[0]["file"])
+
+
+def test_cli_prints_the_summary_of_the_validation_runs(dataset, capsys):
+    assert windows.main(["--data", str(dataset)]) == 0
+    out = capsys.readouterr().out
+    assert "196 windows, 4 runs" in out
+    assert "cooling_rate_c_per_min" in out and "cell_sensor_error_c" in out
 
 
 def test_summary_lists_every_feature_per_label(dataset):

@@ -100,7 +100,7 @@ are stored at the real time of the sample. Malformed messages are logged and ski
 - [ ] **Phase 4** — control logic in IEC 61131-3 Structured Text on OpenPLC; fault classification
 
 ## How AI was used
-I designed and wrote the thermal model, the OPC UA information model, the MQTT message format and the InfluxDB schema (the ML feature design in phase 3 will be mine too). Scaffolding, the compressor controller, the server/gateway/collector plumbing, the ML dataset generator and windowing, tests, infrastructure configuration and documentation were written with the help of Claude (Anthropic); every design choice was reviewed and discussed.
+I designed and wrote the thermal model, the OPC UA information model, the MQTT message format and the InfluxDB schema. The window features of the ML part were decided in a review session: Claude measured the alternatives on the training and validation runs and proposed, I chose (the choices and their reasons are in `ml/features.py`), Claude wrote the code. Scaffolding, the compressor controller, the server/gateway/collector plumbing, the ML dataset generator and windowing, tests, infrastructure configuration and documentation were written with the help of Claude (Anthropic); every design choice was reviewed and discussed.
 
 ## License
 MIT

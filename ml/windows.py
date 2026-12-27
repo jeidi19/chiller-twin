@@ -151,12 +151,6 @@ def iter_windows(
         end_s += step_s
 
 
-def _chosen(value: float | None, name: str) -> float:
-    if value is None:
-        raise NotImplementedError(f"Choose {name} in ml/features.py")
-    return value
-
-
 def feature_table(
     dataset_dir: Path,
     splits: Iterable[str],
@@ -171,9 +165,9 @@ def feature_table(
     pass your own to try an idea without touching that file.
     """
     compute = compute or features.compute_features
-    window_s = _chosen(features.WINDOW_S if window_s is None else window_s, "WINDOW_S")
-    step_s = _chosen(features.STEP_S if step_s is None else step_s, "STEP_S")
-    warmup_s = _chosen(features.WARMUP_S if warmup_s is None else warmup_s, "WARMUP_S")
+    window_s = features.WINDOW_S if window_s is None else window_s
+    step_s = features.STEP_S if step_s is None else step_s
+    warmup_s = features.WARMUP_S if warmup_s is None else warmup_s
     splits = set(splits)
 
     names: tuple[str, ...] | None = None
@@ -241,12 +235,7 @@ def main(argv: list[str] | None = None) -> int:
         help="the test split is kept for the final evaluation",
     )
     args = parser.parse_args(argv)
-    try:
-        table = feature_table(args.data, args.splits)
-    except NotImplementedError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 1
-    print(summary(table))
+    print(summary(feature_table(args.data, args.splits)))
     return 0
 
 

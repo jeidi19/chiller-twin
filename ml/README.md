@@ -1,9 +1,10 @@
 # ML (phase 3)
 
 1. Generate the labelled dataset with `uv run python -m ml.generate` (done, see below).
-2. Cut the runs into sliding windows (`ml/windows.py`, done) and summarise each window into a
-   few features (`ml/features.py`, to do).
-3. Train an Isolation Forest on *normal* data only; evaluate precision/recall on the faults.
+2. Cut the runs into sliding windows (`ml/windows.py`) and summarise each window into four
+   features (`ml/features.py`): done, see below.
+3. Train an anomaly detector on *normal* data only (an Isolation Forest against a simpler
+   baseline); evaluate precision/recall and detection delay on the faults.
 4. Scoring service: reads the latest window from InfluxDB, writes `anomaly_score` back.
 5. Later: classify the fault type (supervised).
 
@@ -46,6 +47,26 @@ fault. It sees a window, a stretch of consecutive samples, summarised into a few
   small to be seen: how late it is detected is a result to report.
 - **`compute_features(window)`** (`ml/features.py`): one window in, named numbers out. The same
   function will be used for training and by the live scorer, so the two cannot drift apart.
+
+Windows are 1 h long, one every 10 minutes, and the first 3 h of a batch (the pull-down) are
+skipped: the detector watches the holding phase only.
+
+| Feature | Normal | What moves it |
+|---|---|---|
+| `cooling_rate_c_per_min`, cell cooling rate while the compressor runs | −5.2 | refrigerant leak (−2.9), less so gasket and wear |
+| `warming_rate_c_per_min`, cell warming rate while the compressor is off | 0.86 | door gasket (1.8) |
+| `power_on_w`, power drawn while the compressor runs | 2000 | compressor wear (2520), refrigerant leak (1810) |
+| `cell_sensor_error_c`, cell sensor reading minus the cell temperature the product probe implies | 0.00 | sensor drift (1.8) |
+
+Medians over the validation windows; for the faults, over every window after the fault
+started, so while it is still growing too. The reasons for each choice, with the numbers
+behind them, are in the docstring of `ml/features.py`. Known limits:
+
+- the pull-down is not watched;
+- `cell_sensor_error_c` needs the product probe in place and healthy, and a product time
+  constant that in this simulator is the same in every run;
+- `power_on_w` is exactly 2000 W in every normal window, because the simulator adds no noise
+  to the power: a model that needs some spread in each feature cannot use it as it is.
 
 `uv run python -m ml.windows` prints, for every feature, its median and 5th–95th percentile per
 label on the validation runs: a feature is useful for a fault when its range under that fault
