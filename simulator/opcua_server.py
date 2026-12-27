@@ -53,7 +53,7 @@ async def publish_record(
     for name, node in space.telemetry.items():
         vtype = vtypes[name]
         value = _CASTS.get(vtype, lambda v: v)(record[name])
-        await node.write_value(
+        await node.write_data_value(
             ua.DataValue(Value=ua.Variant(value, vtype), SourceTimestamp=ts, ServerTimestamp=ts)
         )
 
@@ -66,9 +66,7 @@ async def apply_setpoint(space: AddressSpace, controller: HysteresisController) 
     low, high = SETPOINT_RANGE_C
     if not low <= value <= high:
         log.warning("Rejected setpoint %.1f °C (allowed %s..%s)", value, low, high)
-        await space.setpoint.write_value(
-            ua.Variant(controller.params.setpoint_c, ua.VariantType.Double)
-        )
+        await space.setpoint.write_value(controller.params.setpoint_c, ua.VariantType.Double)
         return
     log.info("Setpoint changed: %.1f -> %.1f °C", controller.params.setpoint_c, value)
     controller.params = replace(controller.params, setpoint_c=value)

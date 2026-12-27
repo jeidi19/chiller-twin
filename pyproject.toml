@@ -16,8 +16,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# asyncua 3 changed Node.get_child and Node.write_value: stay on 2.x until the code is ported.
-opcua = ["asyncua>=1.1,<3"]
+# asyncua changes its API between major versions (3.0: Node.get_child, Node.write_value).
+opcua = ["asyncua>=3.0,<4"]
 mqtt = ["paho-mqtt>=2.0"]
 influx = ["influxdb-client>=1.40"]
 # Phase 3: ml = ["pandas", "scikit-learn"]

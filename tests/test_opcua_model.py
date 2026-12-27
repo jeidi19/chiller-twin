@@ -50,7 +50,7 @@ async def can_write(node) -> bool:
 def test_chiller_object_is_under_objects():
     async def scenario():
         server, idx, _ = await build()
-        chiller = await server.nodes.objects.get_child(f"{idx}:Chiller")
+        chiller = await server.nodes.objects.get_child_from_string(f"{idx}:Chiller")
         return await chiller.read_node_class()
 
     assert asyncio.run(scenario()) == ua.NodeClass.Object
@@ -59,7 +59,7 @@ def test_chiller_object_is_under_objects():
 def test_every_telemetry_field_is_a_variable_below_chiller():
     async def scenario():
         server, idx, space = await build()
-        chiller = await server.nodes.objects.get_child(f"{idx}:Chiller")
+        chiller = await server.nodes.objects.get_child_from_string(f"{idx}:Chiller")
         below = {n.nodeid for n in await descendants(chiller)}
         names = {}
         for name, node in space.telemetry.items():

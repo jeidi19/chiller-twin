@@ -88,7 +88,7 @@ class _Handler:
 async def find_telemetry_nodes(client: Client) -> dict[str, Node]:
     """Browse below the ``Chiller`` object and match variables by BrowseName."""
     idx = await client.get_namespace_index(NAMESPACE_URI)
-    chiller = await client.nodes.objects.get_child(f"{idx}:Chiller")
+    chiller = await client.nodes.objects.get_child_from_string(f"{idx}:Chiller")
     found: dict[str, Node] = {}
     stack = [chiller]
     while stack:

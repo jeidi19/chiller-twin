@@ -81,7 +81,7 @@ def test_setpoint_written_by_client_reaches_the_controller():
     async def scenario(new_value):
         space = await stub_space()
         controller = HysteresisController(CONFIG.controller)
-        await space.setpoint.write_value(ua.Variant(new_value, ua.VariantType.Double))
+        await space.setpoint.write_value(new_value, ua.VariantType.Double)
         await apply_setpoint(space, controller)
         return controller.params.setpoint_c, await space.setpoint.read_value()
 
@@ -92,7 +92,7 @@ def test_out_of_range_setpoint_is_rejected_and_reset():
     async def scenario():
         space = await stub_space()
         controller = HysteresisController(replace(CONFIG.controller, setpoint_c=-18.0))
-        await space.setpoint.write_value(ua.Variant(50.0, ua.VariantType.Double))
+        await space.setpoint.write_value(50.0, ua.VariantType.Double)
         await apply_setpoint(space, controller)
         return controller.params.setpoint_c, await space.setpoint.read_value()
 
