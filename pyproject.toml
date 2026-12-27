@@ -16,15 +16,19 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# asyncua 3 changed Node.get_child and Node.write_value: stay on 2.x until the code is ported.
+opcua = ["asyncua>=1.1,<3"]
+mqtt = ["paho-mqtt>=2.0"]
+influx = ["influxdb-client>=1.40"]
+# Phase 3: ml = ["pandas", "scikit-learn"]
+
+# Installed by a plain `uv sync`: every service extra plus the test and lint tools.
+[dependency-groups]
 dev = [
     "chiller-twin[opcua,mqtt,influx]",
     "pytest>=8.0",
     "ruff>=0.6",
 ]
-opcua = ["asyncua>=1.1"]
-mqtt = ["paho-mqtt>=2.0"]
-influx = ["influxdb-client>=1.40"]
-# Phase 3: ml = ["pandas", "scikit-learn"]
 
 [tool.setuptools.packages.find]
 include = ["simulator*", "gateway*", "collector*"]
