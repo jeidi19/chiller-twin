@@ -3,8 +3,9 @@
 1. Generate the labelled dataset with `uv run python -m ml.generate` (done, see below).
 2. Cut the runs into sliding windows (`ml/windows.py`) and summarise each window into four
    features (`ml/features.py`): done, see below.
-3. Train an anomaly detector on *normal* data only (an Isolation Forest against a simpler
-   baseline); evaluate precision/recall and detection delay on the faults.
+3. Train an anomaly detector on *normal* data only and set its alarm threshold
+   (`ml/train.py`), measure false alarms, detections and delay (`ml/evaluate.py`): done for
+   the baseline, see below. The model to keep (`ml/model.py`) is still to be chosen.
 4. Scoring service: reads the latest window from InfluxDB, writes `anomaly_score` back.
 5. Later: classify the fault type (supervised).
 
@@ -72,3 +73,42 @@ behind them, are in the docstring of `ml/features.py`. Known limits:
 label on the validation runs: a feature is useful for a fault when its range under that fault
 leaves the range it has in normal operation. The test runs cannot be explored this way: they
 are kept for the final evaluation.
+
+## Training and evaluation
+```
+uv run python -m ml.train --baseline --max-false-alarms-per-day 1   # → data/models/detector.joblib
+uv run python -m ml.evaluate                                        # the report, on the validation runs
+```
+
+Each set of runs has one job:
+
+- **train** (30 normal runs): the model learns what normal looks like. It never sees a fault.
+- **validation** (10 normal runs and 8 per fault): its normal windows set the alarm threshold,
+  the most sensitive one that stays within a budget of false alarms per day; its faults show
+  how well that works. The model has not seen these runs: scores on the data a model was
+  fitted on are too optimistic.
+- **test**: `ml.evaluate --split test`, once, for the final numbers.
+
+What the report counts:
+
+- **False alarm**: one stretch of consecutive windows in alarm during normal operation, not
+  every window of it. An operator is called once.
+- **Delay**: from the start of the fault to the first alarm. Faults start at severity zero
+  and grow, so it is never zero. **Severity at detection** is the same information without
+  the speed of the ramp: how small a fault the detector sees.
+- **Recall**: windows in alarm among those after the fault started; also on the windows where
+  the fault is fully developed.
+
+The baseline (`ml/baseline.py`) is one band per feature: a window is as anomalous as its worst
+feature, measured in usual spreads away from normal. On the validation runs, with a budget of
+one false alarm per day (0.89 measured, on 4.5 days of normal operation):
+
+| Fault | Runs detected | Delay, median (max) | Severity at detection | Recall | Recall, fault fully developed |
+|---|---|---|---|---|---|
+| `refrigerant_leak` | 8/8 | 0.9 h (1.0 h) | 0.20 | 94% | 100% |
+| `compressor_wear` | 8/8 | 0.6 h (0.7 h) | 0.22 | 94% | 100% |
+| `door_gasket` | 8/8 | 1.1 h (2.2 h) | 0.33 | 84% | 100% |
+| `sensor_drift` | 8/8 | 0.3 h (0.3 h) | 0.10 | 98% | 100% |
+
+These are validation numbers for the baseline, not the final result: the model is not chosen
+yet and the test runs have not been looked at.
