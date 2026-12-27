@@ -20,12 +20,12 @@ dependencies = [
 opcua = ["asyncua>=3.0,<4"]
 mqtt = ["paho-mqtt>=2.0"]
 influx = ["influxdb-client>=1.40"]
-# Phase 3: ml = ["pandas", "scikit-learn"]
+ml = ["scikit-learn>=1.5"]
 
 # Installed by a plain `uv sync`: every service extra plus the test and lint tools.
 [dependency-groups]
 dev = [
-    "chiller-twin[opcua,mqtt,influx]",
+    "chiller-twin[opcua,mqtt,influx,ml]",
     "pytest>=8.0",
     "ruff>=0.6",
 ]
