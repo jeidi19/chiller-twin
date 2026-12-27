@@ -43,6 +43,14 @@ class DoorEvent:
 
 
 @dataclass(frozen=True)
+class SetpointChange:
+    """The operator changes the setpoint to ``setpoint_c`` at ``at_s``."""
+
+    at_s: float
+    setpoint_c: float
+
+
+@dataclass(frozen=True)
 class FaultSpec:
     """A fault that starts at ``start_s`` and ramps linearly to ``max_severity`` (0..1)."""
 
@@ -63,6 +71,7 @@ class SimulationConfig:
     sensor_noise_c: float = 0.1
     seed: int = 42
     door_events: tuple[DoorEvent, ...] = field(default_factory=tuple)
+    setpoint_changes: tuple[SetpointChange, ...] = field(default_factory=tuple)
     faults: tuple[FaultSpec, ...] = field(default_factory=tuple)
 
 
@@ -74,6 +83,7 @@ def load_config(path: str | Path) -> SimulationConfig:
         controller=ControllerParams(**raw["controller"]),
         initial=InitialState(**raw["initial"]),
         door_events=tuple(DoorEvent(**e) for e in raw.get("door_events", [])),
+        setpoint_changes=tuple(SetpointChange(**c) for c in raw.get("setpoint_changes", [])),
         faults=tuple(FaultSpec(**f) for f in raw.get("faults", [])),
         **sim,
     )

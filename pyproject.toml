@@ -31,7 +31,7 @@ dev = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["simulator*", "gateway*", "collector*"]
+include = ["simulator*", "gateway*", "collector*", "ml*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

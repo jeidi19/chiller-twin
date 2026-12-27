@@ -10,7 +10,7 @@ from asyncua import Server, ua
 from simulator.config import load_config
 from simulator.control import HysteresisController
 from simulator.opcua_model import NAMESPACE_URI, AddressSpace
-from simulator.opcua_server import apply_setpoint, publish_record, variant_types
+from simulator.opcua_server import apply_setpoint, publish_record, sync_setpoint, variant_types
 from simulator.simulation import TELEMETRY_FIELDS
 
 CONFIG = load_config(Path(__file__).parent.parent / "configs" / "default.yaml")
@@ -97,3 +97,29 @@ def test_out_of_range_setpoint_is_rejected_and_reset():
         return controller.params.setpoint_c, await space.setpoint.read_value()
 
     assert asyncio.run(scenario()) == (-18.0, -18.0)
+
+
+def test_scheduled_setpoint_change_reaches_the_command_node_and_is_kept():
+    """A change made by the schedule must not be undone as if a client had written the old one."""
+
+    async def scenario():
+        space = await stub_space()
+        controller = HysteresisController(CONFIG.controller)
+        in_use_c = CONFIG.controller.setpoint_c
+        controller.params = replace(controller.params, setpoint_c=-22.0)  # what iter_run does
+        in_use_c = await sync_setpoint(space, controller, in_use_c)
+        in_use_c = await sync_setpoint(space, controller, in_use_c)  # next sample: nothing new
+        return in_use_c, controller.params.setpoint_c, await space.setpoint.read_value()
+
+    assert asyncio.run(scenario()) == (-22.0, -22.0, -22.0)
+
+
+def test_client_write_still_wins_when_the_schedule_is_quiet():
+    async def scenario():
+        space = await stub_space()
+        controller = HysteresisController(CONFIG.controller)
+        await space.setpoint.write_value(-25.0, ua.VariantType.Double)
+        in_use_c = await sync_setpoint(space, controller, CONFIG.controller.setpoint_c)
+        return in_use_c, controller.params.setpoint_c
+
+    assert asyncio.run(scenario()) == (-25.0, -25.0)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 
 import numpy as np
 
@@ -41,19 +42,24 @@ def iter_run(
     ``cell_temp_c`` is the *measured* value (noise + sensor faults), as a real
     machine would publish it; ``label`` is the ground truth used to train/evaluate ML.
 
-    Pass your own ``controller`` to change its parameters while the simulation runs
-    (e.g. a setpoint written by a remote client over OPC UA).
+    The setpoint can change while the simulation runs, in two ways: on a schedule
+    (``config.setpoint_changes``), or from outside, by passing your own ``controller``
+    and changing its parameters (e.g. a setpoint written by a client over OPC UA).
     """
     rng = np.random.default_rng(config.seed)
     if controller is None:
         controller = HysteresisController(config.controller)
     state = model.PlantState(config.initial.cell_temp_c, config.initial.product_temp_c)
+    scheduled = sorted(config.setpoint_changes, key=lambda change: change.at_s)
 
     steps = int(round(config.duration_s / config.dt_s))
     sample_every = max(1, int(round(config.sample_period_s / config.dt_s)))
 
     for i in range(steps + 1):
         t = i * config.dt_s
+        while scheduled and scheduled[0].at_s <= t:
+            new_setpoint_c = scheduled.pop(0).setpoint_c
+            controller.params = replace(controller.params, setpoint_c=new_setpoint_c)
         measured = measure_cell_temp(
             state.cell_temp_c, config.faults, t, config.sensor_noise_c, rng
         )

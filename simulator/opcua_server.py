@@ -72,6 +72,22 @@ async def apply_setpoint(space: AddressSpace, controller: HysteresisController) 
     controller.params = replace(controller.params, setpoint_c=value)
 
 
+async def sync_setpoint(
+    space: AddressSpace, controller: HysteresisController, in_use_c: float
+) -> float:
+    """Keep the command node and the controller aligned; return the setpoint now in use.
+
+    ``in_use_c`` is the value they agreed on at the previous sample. If the controller has
+    moved since then, the change came from the schedule (``config.setpoint_changes``) and
+    the command node follows it; otherwise a value written by a client is applied.
+    """
+    if controller.params.setpoint_c != in_use_c:
+        await space.setpoint.write_value(controller.params.setpoint_c, ua.VariantType.Double)
+    else:
+        await apply_setpoint(space, controller)
+    return controller.params.setpoint_c
+
+
 async def serve(
     config: SimulationConfig,
     endpoint: str = DEFAULT_ENDPOINT,
@@ -94,8 +110,9 @@ async def serve(
         setpoint_c = config.controller.setpoint_c
         while True:
             controller = HysteresisController(replace(config.controller, setpoint_c=setpoint_c))
+            in_use_c = setpoint_c
             for record in iter_run(config, controller=controller):
-                await apply_setpoint(space, controller)
+                in_use_c = await sync_setpoint(space, controller, in_use_c)
                 await publish_record(space, vtypes, record, datetime.now(UTC))
                 await asyncio.sleep(delay_s)
             if not loop:
