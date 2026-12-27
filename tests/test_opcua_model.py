@@ -22,6 +22,7 @@ EXPECTED_TYPES = {
     "compressor_power_w": ua.VariantType.Double,
     "door_open": ua.VariantType.Boolean,
     "label": ua.VariantType.String,
+    "sim_time_s": ua.VariantType.Double,
 }
 
 

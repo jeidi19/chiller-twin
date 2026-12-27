@@ -20,6 +20,7 @@ VALUES = {
     "compressor_power_w": 2000.0,
     "door_open": False,
     "label": "normal",
+    "sim_time_s": 120.0,
 }
 
 

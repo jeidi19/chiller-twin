@@ -128,7 +128,9 @@ def test_generate_writes_one_csv_per_run_and_a_manifest(tmp_path):
         else:
             start_s = float(row["fault_start_s"])
             assert labels == {NORMAL_LABEL, scenario.kind}
-            assert all(r["label"] == NORMAL_LABEL for r in records if float(r["t_s"]) <= start_s)
+            assert all(
+                r["label"] == NORMAL_LABEL for r in records if float(r["sim_time_s"]) <= start_s
+            )
             assert records[-1]["label"] == scenario.kind
 
 

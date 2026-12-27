@@ -23,6 +23,7 @@ TYPES = {
     "compressor_power_w": ua.VariantType.Double,
     "door_open": ua.VariantType.Boolean,
     "label": ua.VariantType.String,
+    "sim_time_s": ua.VariantType.Double,
 }
 EMPTY = {
     ua.VariantType.Double: 0.0,
@@ -50,7 +51,7 @@ async def stub_space():
 
 def test_publish_record_casts_to_the_model_types():
     record = {
-        "t_s": 10.0,
+        "sim_time_s": 10.0,
         "cell_temp_c": -17.5,
         "product_temp_c": 40.0,
         "active_setpoint_c": -18.0,
@@ -74,6 +75,7 @@ def test_publish_record_casts_to_the_model_types():
     assert values["compressor_on"] is True
     assert values["door_open"] is False
     assert values["label"] == "normal"
+    assert values["sim_time_s"] == 10.0
     assert source_ts.replace(tzinfo=UTC) == ts
 
 

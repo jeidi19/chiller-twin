@@ -15,7 +15,7 @@ from simulator.faults import active_label, apply_faults, measure_cell_temp
 StepFn = Callable[[model.PlantState, model.PlantInputs, ChillerParams, float], model.PlantOutputs]
 
 RECORD_FIELDS = (
-    "t_s",
+    "sim_time_s",
     "cell_temp_c",
     "product_temp_c",
     "active_setpoint_c",
@@ -24,8 +24,12 @@ RECORD_FIELDS = (
     "door_open",
     "label",
 )
-# What the machine publishes (OPC UA → MQTT → InfluxDB): every record field except time.
-TELEMETRY_FIELDS = RECORD_FIELDS[1:]
+# What the machine publishes (OPC UA → MQTT → InfluxDB): every record field.
+# ``sim_time_s`` (seconds since the batch started, on the simulation clock) travels with
+# the values because the timestamp of a sample is the real time it was taken: at
+# ``--speed 60`` the two clocks run at different rates, and anything measured in time
+# (a window, a slope, a duty cycle) must use the same clock as the training data.
+TELEMETRY_FIELDS = RECORD_FIELDS
 
 
 def door_is_open(events: tuple[DoorEvent, ...], t_s: float) -> bool:
@@ -72,7 +76,7 @@ def iter_run(
 
         if i % sample_every == 0:
             yield {
-                "t_s": t,
+                "sim_time_s": t,
                 "cell_temp_c": round(measured, 3),
                 "product_temp_c": round(state.product_temp_c, 3),
                 "active_setpoint_c": controller.params.setpoint_c,

@@ -7,13 +7,15 @@ One point per message, in the measurement ``chiller``:
 - tags (indexed, for filtering and grouping): ``machine_id``, taken from the topic, and
   ``label``. ``label`` has few distinct values (normal + 4 faults), so its cardinality
   stays low; the price is that a machine moves to another series when a fault starts;
-- float fields: temperatures, active setpoint and power, always converted with
-  ``float()`` because InfluxDB fixes a field type at the first write and would reject a
-  later integer;
+- float fields: temperatures, active setpoint, power and ``sim_time_s``, always
+  converted with ``float()`` because InfluxDB fixes a field type at the first write and
+  would reject a later integer;
 - bool fields: ``compressor_on`` and ``door_open``;
 - time: the source timestamp ``ts`` of the payload, not the arrival time, at the default
   nanosecond precision (samples arrive every ~0.17 s at ``--speed 60``: second precision
-  would make them overwrite each other).
+  would make them overwrite each other). It is real time; ``sim_time_s`` is a field and
+  not the time of the point, so the data stays at "now" for a live dashboard while the
+  simulation clock is still there for whoever computes durations.
 
 The schema is declared explicitly (which keys are tags, float or bool fields) instead of
 being inferred from the value types, and unknown keys are ignored, so the schema cannot
@@ -36,6 +38,7 @@ FLOAT_FIELDS = {
     "product_temp_c",
     "active_setpoint_c",
     "compressor_power_w",
+    "sim_time_s",
 }
 BOOL_FIELDS = {"compressor_on", "door_open"}
 MEASUREMENT = "chiller"
